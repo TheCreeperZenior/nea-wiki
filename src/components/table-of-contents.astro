@@ -1,0 +1,308 @@
+---
+import { cn } from "../lib";
+
+const defaultTocItems = [
+  { label: "Overview", href: "#overview", level: 2 },
+  { label: "Prerequisites", href: "#prerequisites", level: 2 },
+  { label: "Installation", href: "#installation", level: 2 },
+  { label: "Using npm", href: "#npm", level: 3 },
+  { label: "Using pnpm", href: "#pnpm", level: 3 },
+  { label: "File Structure", href: "#file-structure", level: 2 },
+  { label: "First Page", href: "#first-page", level: 2 },
+  { label: "Next Steps", href: "#next-steps", level: 2 },
+];
+
+const { items = defaultTocItems } = Astro.props as {
+  items?: { label: string; href: string; level: number }[];
+};
+---
+
+<aside
+  class="toc col-3 row-2 sticky top-14 h-[calc(100vh-56px)] overflow-y-auto px-4 py-7"
+>
+  <p
+    class="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-(--text-muted)"
+  >
+    Tabla de contenidos
+  </p>
+
+  <div class="toc-rail relative pl-3.5">
+    <svg
+      class="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+      aria-hidden="true"
+    >
+      <path
+        id="toc-track"
+        fill="none"
+        stroke="var(--border)"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        opacity="0.5"></path>
+    </svg>
+
+    <svg
+      class="absolute inset-0 w-full h-full pointer-events-none overflow-visible"
+      aria-hidden="true"
+    >
+      <path
+        id="toc-line"
+        fill="none"
+        stroke="var(--ring)"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"></path>
+    </svg>
+
+    <div
+      id="toc-dot"
+      class="absolute -left-0.75 h-1.75 w-1.75 rounded-full bg-(--ring) shadow-[0_0_6px_var(--ring)] transition-[top,left] duration-300 ease-in-out opacity-0"
+      style="top:0px"
+    >
+    </div>
+
+    {
+      items.map((item, index) => (
+        <div class="toc-item-wrap relative" data-level={item.level}>
+          <a
+            href={item.href}
+            data-index={index}
+            class={cn(
+              "toc-item block py-1.25 text-md leading-[1.4] text-(--text-muted) no-underline transition-colors duration-150 hover:text-(--text-primary) [&.active]:text-(--link)",
+              item.level === 3 ? "pl-5" : "",
+              index === 0 ? "active" : "",
+            )}
+          >
+            {item.label}
+          </a>
+        </div>
+      ))
+    }
+  </div>
+</aside>
+
+<script>
+  const headings = document.querySelectorAll<HTMLElement>("h2[id], h3[id]");
+  const tocLinks = document.querySelectorAll<HTMLElement>(".toc-item");
+  const track = document?.getElementById(
+    "toc-track",
+  ) as unknown as SVGPathElement;
+  const line = document?.getElementById(
+    "toc-line",
+  ) as unknown as SVGPathElement;
+  const dot = document.getElementById("toc-dot")!;
+  const rail = document.querySelector<HTMLElement>(".toc-rail")!;
+  const wraps = Array.from(
+    document.querySelectorAll<HTMLElement>(".toc-item-wrap"),
+  );
+
+  const MAIN_X = 0.5;
+  const CHILD_X = 13;
+
+  function getWrapCenterY(wrap: HTMLElement, railTop: number) {
+    const rect = wrap.getBoundingClientRect();
+    return rect.top - railTop + rect.height / 2;
+  }
+
+  function getChildGroups() {
+    const groups: { start: HTMLElement; end: HTMLElement }[] = [];
+    let groupStart: HTMLElement | null = null;
+    let groupEnd: HTMLElement | null = null;
+
+    wraps.forEach((wrap) => {
+      const level = Number(wrap.dataset.level);
+      if (level === 3) {
+        if (!groupStart) groupStart = wrap;
+        groupEnd = wrap;
+        return;
+      }
+
+      if (groupStart && groupEnd)
+        groups.push({ start: groupStart, end: groupEnd });
+      groupStart = null;
+      groupEnd = null;
+    });
+
+    if (groupStart && groupEnd)
+      groups.push({ start: groupStart, end: groupEnd });
+    return groups;
+  }
+
+  function buildPathUntil(targetIndex: number, railTop: number) {
+    if (targetIndex < 0 || !wraps.length) {
+      return { path: "", dotX: MAIN_X, dotY: 0 };
+    }
+
+    let path = `M ${MAIN_X} 0`;
+    let currentX = MAIN_X;
+    let currentY = 0;
+
+    for (const group of getChildGroups()) {
+      const startIndex = Number(
+        group.start.querySelector<HTMLElement>(".toc-item")?.dataset.index ??
+          -1,
+      );
+      const endIndex = Number(
+        group.end.querySelector<HTMLElement>(".toc-item")?.dataset.index ?? -1,
+      );
+      const startY = getWrapCenterY(group.start, railTop);
+      const endY = getWrapCenterY(group.end, railTop);
+
+      if (targetIndex < startIndex) break;
+
+      // Curve INTO children - start the curve much earlier
+      const curveDistance = startY - currentY;
+      const curveStart = currentY + Math.max(0, curveDistance - 20);
+
+      // Draw straight line before curve
+      if (curveStart > currentY) {
+        path += ` L ${MAIN_X} ${curveStart}`;
+      }
+
+      // Smooth curve to child position
+      // Control points positioned for maximum smoothness
+      const cp1x = MAIN_X;
+      const cp1y = curveStart + (startY - curveStart) * 0.5;
+      const cp2x = CHILD_X;
+      const cp2y = curveStart + (startY - curveStart) * 0.5;
+      path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${CHILD_X} ${startY}`;
+
+      currentX = CHILD_X;
+      currentY = startY;
+
+      if (targetIndex <= endIndex) {
+        const targetWrap = wraps[targetIndex];
+        const targetY = getWrapCenterY(targetWrap, railTop);
+        path += ` L ${currentX} ${targetY}`;
+        return { path, dotX: currentX, dotY: targetY };
+      }
+
+      // Draw to end of child section
+      path += ` L ${currentX} ${endY}`;
+
+      // Curve BACK to main - start the curve much earlier
+      const returnCurveDistance = 20;
+      const returnCurveStart = endY;
+      const returnCurveEnd = endY + returnCurveDistance;
+
+      // Smooth curve back to main position
+      const rcp1x = CHILD_X;
+      const rcp1y = returnCurveStart + returnCurveDistance * 0.5;
+      const rcp2x = MAIN_X;
+      const rcp2y = returnCurveStart + returnCurveDistance * 0.5;
+      path += ` C ${rcp1x} ${rcp1y}, ${rcp2x} ${rcp2y}, ${MAIN_X} ${returnCurveEnd}`;
+
+      currentX = MAIN_X;
+      currentY = returnCurveEnd;
+    }
+
+    const targetWrap = wraps[targetIndex];
+    const targetLevel = Number(targetWrap?.dataset.level ?? 2);
+    const targetY = targetWrap ? getWrapCenterY(targetWrap, railTop) : currentY;
+
+    if (targetLevel === 3 && currentX !== CHILD_X) {
+      // Curve into children for standalone child item
+      const curveDistance = targetY - currentY;
+      const curveStart = currentY + Math.max(0, curveDistance - 40);
+
+      if (curveStart > currentY) {
+        path += ` L ${MAIN_X} ${curveStart}`;
+      }
+
+      const cp1x = MAIN_X;
+      const cp1y = curveStart + (targetY - curveStart) * 0.5;
+      const cp2x = CHILD_X;
+      const cp2y = curveStart + (targetY - curveStart) * 0.5;
+      path += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${CHILD_X} ${targetY}`;
+
+      currentX = CHILD_X;
+      currentY = targetY;
+    }
+
+    if (targetY > currentY) path += ` L ${currentX} ${targetY}`;
+    return { path, dotX: currentX, dotY: targetY };
+  }
+
+  function drawTrack() {
+    const railTop = rail.getBoundingClientRect().top;
+    const { path } = buildPathUntil(wraps.length - 1, railTop);
+    track.setAttribute("d", path);
+  }
+
+  function updateIndicator(activeLink: HTMLElement) {
+    const railTop = rail.getBoundingClientRect().top;
+    const activeIndex = Number(activeLink.dataset.index ?? -1);
+    const { path, dotX, dotY } = buildPathUntil(activeIndex, railTop);
+
+    line.setAttribute("d", path);
+    dot.style.left = `${dotX - 3.5}px`;
+    dot.style.top = `${dotY - 3.5}px`;
+    dot.style.opacity = "1";
+  }
+
+  function setActive(link: HTMLElement) {
+    tocLinks.forEach((l) => l.classList.remove("active"));
+    link.classList.add("active");
+    updateIndicator(link);
+  }
+
+  function getInitialActiveLink() {
+    const hash = window.location.hash;
+    if (hash) {
+      const hashedLink = document.querySelector<HTMLElement>(
+        `.toc-item[href="${hash}"]`,
+      );
+      if (hashedLink) return hashedLink;
+    }
+
+    const activationOffset = window.innerHeight * 0.2;
+    let currentHeading: HTMLElement | null = null;
+
+    headings.forEach((heading) => {
+      const { top } = heading.getBoundingClientRect();
+      if (top <= activationOffset) currentHeading = heading;
+    });
+
+    const fallbackHeading =
+      currentHeading ??
+      Array.from(headings).find((heading) => heading.getBoundingClientRect().top > 0) ??
+      headings[0];
+
+    if (!fallbackHeading) return document.querySelector<HTMLElement>(".toc-item.active");
+
+    return document.querySelector<HTMLElement>(
+      `.toc-item[href="#${fallbackHeading.id}"]`,
+    );
+  }
+
+  requestAnimationFrame(() => {
+    drawTrack();
+    const initialLink = getInitialActiveLink();
+    if (initialLink) setActive(initialLink);
+  });
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const link = document.querySelector<HTMLElement>(
+            `.toc-item[href="#${entry.target.id}"]`,
+          );
+          if (link) setActive(link);
+        }
+      });
+    },
+    { rootMargin: "-20% 0% -70% 0%" },
+  );
+
+  headings.forEach((h) => observer.observe(h));
+  window.addEventListener("load", () => {
+    const initialLink = getInitialActiveLink();
+    if (initialLink) setActive(initialLink);
+  });
+  window.addEventListener("resize", () => {
+    drawTrack();
+    const active = getInitialActiveLink();
+    if (active) setActive(active);
+  });
+</script>

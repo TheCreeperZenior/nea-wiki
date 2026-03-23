@@ -1,0 +1,131 @@
+---
+
+---
+
+<style>
+  /* ── Steps ── */
+  .steps {
+    margin: 24px 0;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 32px 1fr;
+    gap: 0 16px;
+    position: relative;
+  }
+  .step:not(:last-child) .step-connector {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 36px;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    margin-top: 2px;
+    z-index: 1;
+    position: relative;
+  }
+  .step-body {
+    padding-bottom: 28px;
+  }
+  .step-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    line-height: 32px;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── Cards ── */
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-decoration: none;
+    transition: all 0.15s;
+    display: block;
+  }
+  .card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  .card-icon {
+    font-size: 20px;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+  .card-desc {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+</style>
+
+<!-- Next Steps -->
+<h2 id="next-steps">
+  Next Steps
+  <a href="#next-steps" class="anchor">#</a>
+</h2>
+<p>You're all set! Here's what to explore next:</p>
+
+<div class="cards">
+  <a href="#" class="card">
+    <span class="card-icon">🎨</span>
+    <p class="card-title">Theming</p>
+    <p class="card-desc">
+      Customize colors, typography, and layout to match your brand.
+    </p>
+  </a>
+  <a href="#" class="card">
+    <span class="card-icon">🧩</span>
+    <p class="card-title">Components</p>
+    <p class="card-desc">
+      Explore the built-in MDX components for rich content.
+    </p>
+  </a>
+  <a href="#" class="card">
+    <span class="card-icon">🔍</span>
+    <p class="card-title">Search</p>
+    <p class="card-desc">
+      Add full-text search with Algolia or the built-in engine.
+    </p>
+  </a>
+  <a href="#" class="card">
+    <span class="card-icon">🚀</span>
+    <p class="card-title">Deploy</p>
+    <p class="card-desc">
+      Ship your docs site to Vercel, Netlify, or anywhere.
+    </p>
+  </a>
+</div>

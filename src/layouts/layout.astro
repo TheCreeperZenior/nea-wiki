@@ -1,0 +1,116 @@
+---
+import "../styles/global.css";
+import Sidebar from "../components/sidebar.astro";
+import Topbar from "../components/topbar.astro";
+import TableOfContentsSide from "../components/table-of-contents.astro";
+
+const {
+  title = "Nea Wiki",
+  description = "Nea wiki",
+  tocItems = [],
+  sidebarSections = [],
+} = Astro.props as {
+  title?: string;
+  description?: string;
+  tocItems?: { label: string; href: string; level: number }[];
+  sidebarSections?: {
+    title: string;
+    items: { label: string; href: string; active?: boolean }[];
+  }[];
+};
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      .body-layout {
+        display: grid;
+        grid-column: 3;
+        grid-template-rows: 56px 1fr;
+        grid-template-columns: 256px 1fr 256px;
+        justify-content: center;
+        min-height: 100vh;
+        width: 100%;
+      }
+
+      /* ── Layout ── */
+      .layout {
+        display: grid;
+        grid-template-rows: 56px 1fr;
+        grid-template-columns: 256px minmax(0, 760px) 240px;
+        justify-content: center;
+        min-height: 100vh;
+        width: 100%;
+      }
+
+      /* ── Main content ── */
+      .content-area {
+        grid-column: 2;
+        grid-row: 2;
+        min-width: 0;
+        padding: 48px 56px;
+        width: 100%;
+      }
+
+      @media (max-width: 1100px) {
+        .layout {
+          grid-template-columns: 256px 1fr;
+        }
+
+        :global(.toc) {
+          display: none;
+        }
+
+        .content-area {
+          grid-column: 2;
+          justify-self: center;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+
+        .content-area {
+          grid-column: 1;
+          padding: 32px 20px;
+          max-width: none;
+        }
+
+        :global(.sidebar) {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="body-layout">
+    <Topbar />
+
+    <Sidebar sections={sidebarSections} />
+    <div class="layout">
+      <div></div>
+
+      <!-- ══ Main Content ══ -->
+      <main class="content-area">
+        <slot />
+      </main>
+
+      <TableOfContentsSide items={tocItems} />
+    </div>
+
+    <div></div>
+  </body>
+</html>

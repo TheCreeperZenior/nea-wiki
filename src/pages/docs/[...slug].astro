@@ -1,0 +1,114 @@
+---
+import { getCollection, render } from "astro:content";
+import Layout from "../../layouts/layout.astro";
+import Pagination from "../../components/pagination.astro";
+
+const docs = (await getCollection("docs")).sort((a, b) => {
+  if (a.data.section !== b.data.section) {
+    return a.data.section.localeCompare(b.data.section);
+  }
+
+  if (a.data.order !== b.data.order) {
+    return a.data.order - b.data.order;
+  }
+
+  return a.data.title.localeCompare(b.data.title);
+});
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+
+  return docs.map((entry) => ({
+    params: {
+      slug: entry.id.replace(/\.(md|mdx)$/, "").replace(/\/index$/, ""),
+    },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props as {
+  entry: (typeof docs)[number];
+};
+
+const { Content, headings } = await render(entry);
+
+const sidebarSections = docs.reduce<
+  {
+    title: string;
+    items: { label: string; href: string; active?: boolean }[];
+  }[]
+>((sections, doc) => {
+  let section = sections.find((item) => item.title === doc.data.section);
+
+  if (!section) {
+    section = { title: doc.data.section, items: [] };
+    sections.push(section);
+  }
+
+  section.items.push({
+    label: doc.data.title,
+    href: `/docs/${doc.id.replace(/\.(md|mdx)$/, "").replace(/\/index$/, "")}`,
+    active: doc.id === entry.id,
+  });
+
+  return sections;
+}, []);
+
+const tocItems = headings
+  .filter((heading) => heading.depth === 2 || heading.depth === 3)
+  .map((heading) => ({
+    label: heading.text,
+    href: `#${heading.slug}`,
+    level: heading.depth,
+  }));
+
+const currentIndex = docs.findIndex((doc) => doc.id === entry.id);
+const previousDoc = currentIndex > 0 ? docs[currentIndex - 1] : undefined;
+const nextDoc =
+  currentIndex >= 0 && currentIndex < docs.length - 1
+    ? docs[currentIndex + 1]
+    : undefined;
+
+const previousPage = previousDoc && {
+  title: previousDoc.data.title,
+  href: `/docs/${previousDoc.id.replace(/\.(md|mdx)$/, "").replace(/\/index$/, "")}`,
+};
+
+const nextPage = nextDoc && {
+  title: nextDoc.data.title,
+  href: `/docs/${nextDoc.id.replace(/\.(md|mdx)$/, "").replace(/\/index$/, "")}`,
+};
+---
+
+<Layout
+  title={`${entry.data.title} | Nea Wiki`}
+  description={entry.data.description ?? "Documentation page"}
+  tocItems={tocItems}
+  sidebarSections={sidebarSections}
+>
+  <article class="grid gap-8">
+    <header class="grid gap-3 border-b border-(--border) pb-6">
+      <p
+        class="text-base font-semibold uppercase tracking-[0.08em] text-(--text-muted)"
+      >
+        {entry.data.section}
+      </p>
+      <h1 class="text-4xl font-semibold">{entry.data.title}</h1>
+      {
+        entry.data.description && (
+          <p class="max-w-[65ch] text-[17px] text-(--text-secondary)">
+            {entry.data.description}
+          </p>
+        )
+      }
+    </header>
+
+    <div
+      class="grid gap-5 [&_a]:text-(--link) [&_a:hover]:text-(--link-hover) [&_a:hover]:underline [&_blockquote]:rounded-r-[10px] [&_blockquote]:border-l-[3px] [&_blockquote]:border-l-(--ring) [&_blockquote]:bg-(--bg-card) [&_blockquote]:px-4 [&_blockquote]:py-3 [&_blockquote]:text-(--text-secondary) [&_code]:rounded-md [&_code]:border [&_code]:border-(--code-border) [&_code]:bg-(--code-bg) [&_code]:px-[0.45em] [&_code]:py-[0.15em] [&_code]:font-(--font-mono) [&_code]:text-[0.92em] [&_h1]:text-4xl [&_h1]:font-bold [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:scroll-mt-21 [&_h2]:text-[1.75rem] [&_h2]:font-bold [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:scroll-mt-21 [&_h3]:text-[1.25rem] [&_h3]:font-semibold [&_li+li]:mt-1.5 [&_ol]:max-w-[70ch] [&_ol]:pl-5 [&_p]:max-w-[70ch] [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:border [&_pre]:border-(--code-border) [&_pre]:bg-(--code-bg) [&_pre]:p-4.5 [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_ul]:max-w-[70ch] [&_ul]:pl-5"
+    >
+      <Content />
+    </div>
+
+    <Pagination previous={previousPage} next={nextPage} />
+  </article>
+</Layout>

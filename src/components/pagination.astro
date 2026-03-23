@@ -1,0 +1,69 @@
+---
+interface PaginationItem {
+  title: string;
+  href: string;
+}
+
+const { previous, next } = Astro.props as {
+  previous?: PaginationItem;
+  next?: PaginationItem;
+};
+---
+
+{
+  (previous || next) && (
+    <nav class="mt-10 flex gap-3 border-t border-(--border) pt-10">
+      {previous && (
+        <a
+          href={previous.href}
+          class="flex min-w-40 items-end flex-col gap-1 rounded-lg border border-(--border) bg-(--bg) px-4.5 py-3.5 no-underline transition-all duration-150 hover:border-(--border-strong) hover:bg-(--bg-card)"
+        >
+          <span class="flex items-center gap-1 text-[11.5px] font-medium text-(--text-muted)">
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Anterior
+          </span>
+          <span class="text-sm font-semibold tracking-[-0.01em] text-(--text-primary)">
+            {previous.title}
+          </span>
+        </a>
+      )}
+
+      {next && (
+        <a
+          href={next.href}
+          class="ml-auto items-start flex min-w-40 flex-col gap-1 rounded-lg border border-(--border) bg-(--bg) px-4.5 py-3.5 text-right no-underline transition-all duration-150 hover:border-(--border-strong) hover:bg-(--bg-card)"
+        >
+          <span class="flex items-center gap-1 text-[11.5px] font-medium text-(--text-muted)">
+            Siguiente
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </span>
+          <span class="text-sm font-semibold tracking-[-0.01em] text-(--text-primary)">
+            {next.title}
+          </span>
+        </a>
+      )}
+    </nav>
+  )
+}
